@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自動排班系統 — AI 智慧排班解決方案</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/theme/white.min.css">
+<style>
+  /* ── 配色：暖藍石板 ── */
+  :root {
+    --primary:   #3A6EA8;      /* 石板藍，穩重清晰 */
+    --primary-light: #5B8DC4;
+    --teal:      #2E8B7A;      /* 輔助青藍 */
+    --teal-light:#52B09F;
+    --cream:     #F8FAFC;      /* 背景：近白帶藍調 */
+    --card:      #EDF3F9;      /* 卡片底色 */
+    --card-teal: #E8F5F2;      /* 青色卡片 */
+    --dark:      #1A2D40;      /* 深海藍文字 */
+    --muted:     #5A7080;      /* 次要文字 */
+    --border:    #C4D8EC;
+    --border-t:  #B0D8D0;
+    --gold:      #C9963A;      /* 點綴暖金 */
+    --success:   #2E8B5A;
+  }
+
+  /* ── Reveal 基礎覆寫 ── */
+  .reveal-viewport { background: var(--cream); }
+  .reveal .slides  { font-family: 'Noto Sans TC','Microsoft JhengHei',sans-serif; }
+  .reveal .slides section { color: var(--dark); text-align: center; }
+  .reveal h1,h2,h3 { font-family: inherit; text-transform: none; letter-spacing: -0.02em; }
+  .reveal h1 { font-size: 2.1em; font-weight: 800; line-height: 1.15; }
+  .reveal h2 { font-size: 1.4em; font-weight: 700; color: var(--primary); margin-bottom: 0.5em; }
+  .reveal p,li { font-size: 0.72em; line-height: 1.7; }
+  .reveal ul   { list-style: none; padding: 0; margin: 0; }
+  .reveal .progress span { background: var(--primary); }
+
+  /* ── 進場動畫 ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes scaleIn {
+    from { opacity: 0; transform: scale(0.88); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  @keyframes slideRight {
+    from { opacity: 0; transform: translateX(-30px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  .reveal .slides section.present .animate-up  { animation: fadeUp   0.55s ease both; }
+  .reveal .slides section.present .animate-scale{ animation: scaleIn  0.5s  ease both; }
+  .reveal .slides section.present .animate-r   { animation: slideRight 0.5s ease both; }
+  .d1 { animation-delay: 0.1s !important; }
+  .d2 { animation-delay: 0.22s !important; }
+  .d3 { animation-delay: 0.34s !important; }
+  .d4 { animation-delay: 0.46s !important; }
+  .d5 { animation-delay: 0.58s !important; }
+  .d6 { animation-delay: 0.70s !important; }
+
+  /* ── 共用元件 ── */
+  .tag {
+    display: inline-block;
+    background: var(--primary);
+    color: #fff;
+    font-size: 0.34em;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 0.4em;
+  }
+  .divider {
+    width: 48px; height: 3px;
+    background: linear-gradient(90deg, var(--primary), var(--teal));
+    border-radius: 2px;
+    margin: 0.35em auto 0.7em;
+  }
+  .card-base {
+    border-radius: 14px;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .card-base:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 32px rgba(58,110,168,0.15);
+  }
+
+  /* ══ Slide 1：封面 ══ */
+  .cover-eyebrow {
+    display: inline-block;
+    background: rgba(255,255,255,0.22);
+    border: 1.5px solid rgba(255,255,255,0.45);
+    border-radius: 30px;
+    padding: 5px 18px;
+    font-size: 0.34em;
+    letter-spacing: 0.12em;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 0.5em;
+  }
+  .cover-sub {
+    font-size: 0.5em !important;
+    color: rgba(255,255,255,0.88) !important;
+    margin-top: 0.25em !important;
+  }
+  .cover-pills {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 1.1em;
+    flex-wrap: wrap;
+  }
+  .cover-pill {
+    background: rgba(255,255,255,0.18);
+    border: 1.5px solid rgba(255,255,255,0.38);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 0.3em;
+    color: #fff;
+    font-weight: 500;
+    transition: background 0.2s;
+  }
+  .cover-pill:hover { background: rgba(255,255,255,0.3); }
+
+  /* ══ Slide 2：痛點 ══ */
+  .pain-grid {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 14px;
+    margin-top: 0.5em;
+  }
+  .pain-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-top: 4px solid var(--primary);
+    border-radius: 14px;
+    padding: 20px 14px;
+    text-align: center;
+  }
+  .pain-card.t { border-top-color: var(--teal); }
+  .pain-card.g { border-top-color: var(--gold); }
+  .pain-emoji { font-size: 2em; line-height: 1; }
+  .pain-label { font-size: 0.52em; font-weight: 700; margin: 7px 0 4px; color: var(--dark); }
+  .pain-desc  { font-size: 0.4em; color: var(--muted); line-height: 1.55; }
+
+  /* ══ Slide 3：功能 ══ */
+  .feat-grid {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 11px;
+    margin-top: 0.5em;
+  }
+  .feat-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 15px 12px;
+    text-align: center;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .feat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 28px rgba(58,110,168,0.14);
+    background: #fff;
+  }
+  .feat-icon  { font-size: 1.45em; }
+  .feat-title { font-size: 0.47em; font-weight: 700; margin: 5px 0 2px; color: var(--dark); }
+  .feat-desc  { font-size: 0.36em; color: var(--muted); line-height: 1.5; }
+
+  /* ══ Slide 4：流程 ══ */
+  .flow-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 0.7em;
+  }
+  .flow-step {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 10px;
+    text-align: center;
+    width: 122px;
+    flex-shrink: 0;
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+  .flow-step:hover {
+    transform: translateY(-4px) scale(1.03);
+    box-shadow: 0 10px 28px rgba(58,110,168,0.15);
+    background: #fff;
+  }
+  .step-num {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: #fff;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    font-size: 0.42em;
+    font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 5px;
+  }
+  .step-icon { font-size: 1.25em; }
+  .step-name { font-size: 0.4em; font-weight: 700; margin: 4px 0 2px; color: var(--dark); }
+  .step-sub  { font-size: 0.33em; color: var(--muted); line-height: 1.4; }
+  .flow-arrow { color: var(--border); font-size: 1.1em; margin: 0 3px; flex-shrink: 0; }
+
+  /* ══ Slide 5：AI ══ */
+  .ai-row {
+    display: grid;
+    grid-template-columns: 1fr 52px 1fr;
+    gap: 10px;
+    align-items: center;
+    margin-top: 0.5em;
+  }
+  .ai-panel {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 16px 14px;
+    transition: box-shadow 0.25s;
+  }
+  .ai-panel:hover { box-shadow: 0 10px 28px rgba(58,110,168,0.14); }
+  .ai-panel.teal {
+    background: var(--card-teal);
+    border-color: var(--border-t);
+  }
+  .ai-badge {
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 0.38em;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 9px;
+  }
+  .ai-badge.blue { background: linear-gradient(135deg, var(--primary), var(--primary-light)); }
+  .ai-badge.teal { background: linear-gradient(135deg, var(--teal), var(--teal-light)); }
+  .ai-list li {
+    font-size: 0.4em;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.07);
+    color: var(--dark);
+    text-align: left;
+  }
+  .ai-list li:last-child { border-bottom: none; }
+  .ai-list li::before { content: '▸ '; color: var(--primary); }
+  .ai-panel.teal .ai-list li::before { color: var(--teal); }
+  .ai-mid {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+  }
+  .ai-arrow-btn {
+    position: relative;
+    width: 34px;
+    height: 2.5px;
+    background: linear-gradient(90deg, var(--primary), var(--teal));
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .ai-arrow-btn::after {
+    content: '';
+    position: absolute;
+    right: -9px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0;
+    height: 0;
+    border-top: 7px solid transparent;
+    border-bottom: 7px solid transparent;
+    border-left: 10px solid var(--teal);
+  }
+
+  /* ══ Slide 6：勞基法 ══ */
+  .law-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+    margin-top: 0.5em;
+  }
+  .law-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 13px;
+    transition: transform 0.22s, box-shadow 0.22s;
+  }
+  .law-item:hover {
+    transform: translateX(3px);
+    box-shadow: 0 4px 18px rgba(58,110,168,0.12);
+    background: #fff;
+  }
+  .law-num {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: #fff;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    font-size: 0.36em;
+    font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .law-title { font-size: 0.43em; font-weight: 700; margin-bottom: 1px; }
+  .law-rule  { font-size: 0.37em; color: var(--muted); }
+  .law-note {
+    font-size: 0.37em;
+    color: var(--teal);
+    margin-top: 0.7em;
+    background: var(--card-teal);
+    border: 1px solid var(--border-t);
+    border-radius: 8px;
+    padding: 7px 14px;
+  }
+
+  /* ══ Slide 7：輸出 ══ */
+  .output-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 0.3em;
+  }
+  .output-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    text-align: left;
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+  .output-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(58,110,168,0.14);
+    background: #fff;
+  }
+  .out-icon  { font-size: 1.6em; flex-shrink: 0; line-height: 1; }
+  .out-body  { flex: 1; min-width: 0; }
+  .out-title { font-size: 0.46em; font-weight: 700; margin: 0 0 4px; color: var(--dark); }
+  .out-items { text-align: left; }
+  .out-items li { font-size: 0.34em; color: var(--muted); padding: 1.5px 0; line-height: 1.4; }
+  .out-items li::before { content: '✓ '; color: var(--success); font-weight: 700; }
+
+  /* ══ Slide 8：架構 ══ */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: 1fr 36px 1fr 36px 1fr;
+    align-items: start;
+    margin-top: 0.6em;
+  }
+  .arch-layer {
+    border-radius: 12px;
+    padding: 14px 11px;
+    text-align: center;
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+  .arch-layer:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.1);
+  }
+  .arch-layer.fe { background: var(--card);      border: 1.5px solid var(--border); }
+  .arch-layer.be { background: var(--card-teal);  border: 1.5px solid var(--border-t); }
+  .arch-layer.db { background: #EDF8EF;           border: 1.5px solid #B0D8BC; }
+  .arch-arrow { display: flex; align-items: center; justify-content: center; font-size: 1.1em; color: #C0C8D0; padding-top: 18px; }
+  .arch-title { font-size: 0.46em; font-weight: 700; margin-bottom: 7px; }
+  .arch-item  { font-size: 0.35em; color: var(--muted); padding: 3px 0; border-bottom: 1px solid rgba(0,0,0,0.06); }
+  .arch-item:last-child { border-bottom: none; }
+
+  /* ══ Slide Demo：AI 實際操作 ══ */
+  .demo-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 0.45em;
+    align-items: center;
+  }
+  .demo-left { text-align: center; }
+  .demo-img-ui {
+    max-width: 100%;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    box-shadow: 0 6px 24px rgba(58,110,168,0.18);
+  }
+  .demo-img-caption {
+    font-size: 0.32em;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .demo-right {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 18px;
+    text-align: left;
+  }
+  .demo-info-title {
+    font-size: 0.44em;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 9px;
+    padding-bottom: 5px;
+    border-bottom: 2px solid var(--border);
+  }
+  .demo-info-row {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+    font-size: 0.37em;
+  }
+  .demo-info-row:last-of-type { border-bottom: none; }
+  .demo-key {
+    color: var(--muted);
+    min-width: 60px;
+    flex-shrink: 0;
+    font-size: 0.95em;
+  }
+  .demo-val { color: var(--dark); font-weight: 600; }
+  .demo-note {
+    margin-top: 10px;
+    background: linear-gradient(135deg, var(--primary), var(--teal));
+    color: #fff;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.36em;
+    font-weight: 600;
+    line-height: 1.6;
+    text-align: center;
+  }
+
+  /* ══ Slide 實際排班表 ══ */
+  .schedule-demo { margin-top: 0.35em; text-align: center; }
+  .schedule-img {
+    max-width: 100%;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    box-shadow: 0 8px 28px rgba(58,110,168,0.18);
+  }
+  .schedule-meta {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 0.45em;
+  }
+  .smeta-item {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 0.33em;
+    color: var(--dark);
+    font-weight: 500;
+  }
+
+  /* ══ Slide 9：CTA ══ */
+  .cta-box {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 60%, var(--teal-light) 100%);
+    border-radius: 16px;
+    padding: 22px 28px;
+    color: #fff;
+    margin-top: 0.7em;
+  }
+  .cta-box h3 { color: #fff !important; font-size: 0.62em; margin-bottom: 0.5em; }
+  .cta-steps  { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .cta-step {
+    background: rgba(255,255,255,0.18);
+    border: 1.5px solid rgba(255,255,255,0.35);
+    border-radius: 10px;
+    padding: 10px 14px;
+    min-width: 118px;
+    transition: background 0.2s;
+  }
+  .cta-step:hover { background: rgba(255,255,255,0.28); }
+  .s-num  { font-size: 0.3em; opacity: 0.75; margin-bottom: 2px; }
+  .s-text { font-size: 0.37em; font-weight: 600; line-height: 1.4; }
+  .url-box {
+    display: inline-block;
+    background: #fff;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 20px;
+    font-size: 0.4em;
+    color: var(--primary);
+    font-weight: 700;
+    margin-top: 0.8em;
+    font-family: 'Courier New', monospace;
+    box-shadow: 0 4px 16px rgba(58,110,168,0.1);
+  }
+</style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- ══ Slide 1：封面（zoom 進場） ══ -->
+<section data-transition="zoom"
+         data-background-gradient="linear-gradient(135deg,#1A3A5C 0%,#2A5F8A 45%,#3A8E9E 100%)">
+  <span class="cover-eyebrow animate-up d1">AI POWERED · 勞基法合規</span>
+  <h1 style="color:#fff;" class="animate-up d2">📅 自動排班系統</h1>
+  <p class="cover-sub animate-up d3">用 AI 智慧生成每月排班表，幾分鐘取代數小時手工作業</p>
+  <div class="cover-pills animate-up d4">
+    <span class="cover-pill">🤖 Gemini 2.5 AI</span>
+    <span class="cover-pill">⚖️ 勞基法驗證</span>
+    <span class="cover-pill">🏪 多分店管理</span>
+    <span class="cover-pill">📊 Excel 匯出</span>
+    <span class="cover-pill">🔄 手動微調</span>
+  </div>
+</section>
+
+<!-- ══ Slide 2：痛點（三卡依序飛入） ══ -->
+<section data-transition="slide">
+  <span class="tag animate-up d1">PROBLEM</span>
+  <h2 class="animate-up d2">手動排班的三大痛點</h2>
+  <div class="divider animate-scale d2"></div>
+  <div class="pain-grid">
+    <div class="pain-card fragment fade-up" data-fragment-index="1">
+      <div class="pain-emoji">⏰</div>
+      <div class="pain-label">耗費大量時間</div>
+      <div class="pain-desc">每月手動排一次班<br>往往需要數小時甚至整天<br>反覆調整、溝通協調</div>
+    </div>
+    <div class="pain-card t fragment fade-up" data-fragment-index="2">
+      <div class="pain-emoji">❌</div>
+      <div class="pain-label">容易出錯疏漏</div>
+      <div class="pain-desc">請假沒標注、班次重疊<br>工時計算錯誤<br>人工難以完全避免</div>
+    </div>
+    <div class="pain-card g fragment fade-up" data-fragment-index="3">
+      <div class="pain-emoji">⚠️</div>
+      <div class="pain-label">勞基法法規風險</div>
+      <div class="pain-desc">例假、換班間距、週工時<br>規則繁複多條<br>一個疏忽就可能違規</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ Slide 3：功能（六格逐一出現） ══ -->
+<section data-transition="slide">
+  <span class="tag animate-up d1">FEATURES</span>
+  <h2 class="animate-up d2">六大核心功能</h2>
+  <div class="divider animate-scale d2"></div>
+  <div class="feat-grid">
+    <div class="feat-card fragment zoom-in" data-fragment-index="1">
+      <div class="feat-icon">🏪</div>
+      <div class="feat-title">多分店管理</div>
+      <div class="feat-desc">同時管理多個分店<br>各自維護員工與班別</div>
+    </div>
+    <div class="feat-card fragment zoom-in" data-fragment-index="2">
+      <div class="feat-icon">🙋</div>
+      <div class="feat-title">請假 / 公休設定</div>
+      <div class="feat-desc">月初登錄請假日<br>排班時自動迴避</div>
+    </div>
+    <div class="feat-card fragment zoom-in" data-fragment-index="3">
+      <div class="feat-icon">🤖</div>
+      <div class="feat-title">AI 自動生成排班</div>
+      <div class="feat-desc">Gemini AI 根據規則<br>智慧分配每日班次</div>
+    </div>
+    <div class="feat-card fragment zoom-in" data-fragment-index="4">
+      <div class="feat-icon">⚖️</div>
+      <div class="feat-title">勞基法自動驗證</div>
+      <div class="feat-desc">六條規則即時驗證<br>違規項目標示提醒</div>
+    </div>
+    <div class="feat-card fragment zoom-in" data-fragment-index="5">
+      <div class="feat-icon">✏️</div>
+      <div class="feat-title">手動微調介面</div>
+      <div class="feat-desc">AI 結果為基礎<br>點選即可修改班次</div>
+    </div>
+    <div class="feat-card fragment zoom-in" data-fragment-index="6">
+      <div class="feat-icon">📊</div>
+      <div class="feat-title">Excel / PNG 匯出</div>
+      <div class="feat-desc">排班表 + 工時統計<br>一鍵下載分享</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ Slide 4：流程（步驟逐一顯示） ══ -->
+<section data-transition="convex">
+  <span class="tag animate-up d1">WORKFLOW</span>
+  <h2 class="animate-up d2">五步驟完成排班</h2>
+  <div class="divider animate-scale d2"></div>
+  <div class="flow-wrap">
+    <div class="flow-step fragment fade-right" data-fragment-index="1">
+      <div class="step-num">1</div>
+      <div class="step-icon">⚙️</div>
+      <div class="step-name">基本設定</div>
+      <div class="step-sub">公司名稱<br>API Key<br>分店 / 班別</div>
+    </div>
+    <div class="flow-arrow fragment fade-in" data-fragment-index="1">▶</div>
+    <div class="flow-step fragment fade-right" data-fragment-index="2">
+      <div class="step-num">2</div>
+      <div class="step-icon">📝</div>
+      <div class="step-name">輸入資料</div>
+      <div class="step-sub">員工清單<br>合約工時<br>請假紀錄</div>
+    </div>
+    <div class="flow-arrow fragment fade-in" data-fragment-index="2">▶</div>
+    <div class="flow-step fragment fade-right" data-fragment-index="3">
+      <div class="step-num">3</div>
+      <div class="step-icon">🤖</div>
+      <div class="step-name">AI 生成</div>
+      <div class="step-sub">選擇月份<br>一鍵生成<br>自動驗證</div>
+    </div>
+    <div class="flow-arrow fragment fade-in" data-fragment-index="3">▶</div>
+    <div class="flow-step fragment fade-right" data-fragment-index="4">
+      <div class="step-num">4</div>
+      <div class="step-icon">✏️</div>
+      <div class="step-name">手動微調</div>
+      <div class="step-sub">點選修改<br>即時重驗<br>違規提示</div>
+    </div>
+    <div class="flow-arrow fragment fade-in" data-fragment-index="4">▶</div>
+    <div class="flow-step fragment fade-right" data-fragment-index="5">
+      <div class="step-num">5</div>
+      <div class="step-icon">📤</div>
+      <div class="step-name">匯出分享</div>
+      <div class="step-sub">Excel 下載<br>PNG 圖表<br>工時統計</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ Slide 5：AI 引擎 ══ -->
+<section data-transition="slide">
+  <span class="tag animate-up d1">AI ENGINE</span>
+  <h2 class="animate-up d2">AI 智慧排班引擎</h2>
+  <div class="divider animate-scale d2"></div>
+  <div class="ai-row">
+    <div class="ai-panel animate-r d2">
+      <div class="ai-badge blue">🧮 Python 演算法預排</div>
+      <ul class="ai-list">
+        <li>計算每位員工可工作天數</li>
+        <li>排除請假、公休日</li>
+        <li>依合約工時分配工作日</li>
+        <li>生成候選工作日清單</li>
+        <li>套入特殊規則（連班上限等）</li>
+      </ul>
+    </div>
+    <div class="ai-mid animate-scale d3"><span class="ai-arrow-btn"></span></div>
+    <div class="ai-panel teal animate-up d4">
+      <div class="ai-badge teal">🤖 Gemini 2.5-Flash AI</div>
+      <ul class="ai-list">
+        <li>接收候選清單 + 班別定義</li>
+        <li>理解人力需求與班次平衡</li>
+        <li>智慧分配每日最適班次</li>
+        <li>考量公平性與員工偏好</li>
+        <li>輸出完整月排班方案</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ══ Slide 5.5：AI 實際操作畫面 ══ -->
+<section data-transition="slide">
+  <span class="tag animate-up d1">LIVE DEMO</span>
+  <h2 class="animate-up d2">系統實際操作畫面</h2>
+  <div class="divider animate-scale d2"></div>
+  <div class="demo-layout">
+    <div class="demo-left fragment fade-right" data-fragment-index="1">
+      <img src="素材02.png" class="demo-img-ui" alt="AI 生成排班操作畫面">
+      <div class="demo-img-caption">▲ 點擊「AI 生成排班」，系統立即運作</div>
+    </div>
+    <div class="demo-right fragment fade-left" data-fragment-index="1">
+      <div class="demo-info-title">📋 本次排班設定</div>
+      <div class="demo-info-row"><span class="demo-key">分店</span><span class="demo-val">基隆店</span></div>
+      <div class="demo-info-row"><span class="demo-key">月份</span><span class="demo-val">2026 年 5 月</span></div>
+      <div class="demo-info-row"><span class="demo-key">員工</span><span class="demo-val">小明、小美、小王、阿成（共 4 人）</span></div>
+      <div class="demo-info-row"><span class="demo-key">班別</span><span class="demo-val">1班（8h）、2班（8h）</span></div>
+      <div class="demo-info-row"><span class="demo-key">每日在店</span><span class="demo-val">2 人</span></div>
+      <div class="demo-note fragment fade-up" data-fragment-index="2">
+        ⚡ AI 自動分析需求<br>預計 15–30 秒完成全月 31 天排班
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ Slide 6：勞基法（兩兩出現） ══ -->
+<section data-transition="slide">
+  <span class="tag animate-up d1">COMPLIANCE</span>
+  <h2 class="animate-up d2">勞基法六大自動驗證</h2>
+  <div class="divider animate-scale d2"></div>
+  <div class="law-grid">
+    <div class="law-item fragment fade-up" data-fragment-index="1">
+      <div class="law-num">1</div>
+      <div><div class="law-title">每日工時上限</div><div class="law-rule">正常工時不得超過 8 小時</div></div>
+    </div>
+    <div class="law-item fragment fade-up" data-fragment-index="1">
+      <div class="law-num">2</div>
+      <div><div class="law-title">換班間隔時間</div><div class="law-rule">兩班之間需間隔 11 小時以上</div></div>
+    </div>
+    <div class="law-item fragment fade-up" data-fragment-index="2">
+      <div class="law-num">3</div>
+      <div><div class="law-title">每週工時上限</div><div class="law-rule">每週正常工時不超過 40 小時</div></div>
+    </div>
+    <div class="law-item fragment fade-up" data-fragment-index="2">
+      <div class="law-num">4</div>
+      <div><div class="law-title">例假日保障</div><div class="law-rule">每 7 日至少給 1 例假（不得出勤）</div></div>
+    </div>
+    <div class="law-item fragment fade-up" data-fragment-index="3">
+      <div class="law-num">5</div>
+      <div><div class="law-title">休息日規範</div><div class="law-rule">每 7 日另給 1 休息日，出勤需加倍計薪</div></div>
+    </div>
+    <div class="law-item fragment fade-up" data-fragment-index="3">
+      <div class="law-num">6</div>
+      <div><div class="law-title">工作中休息時間</div><div class="law-rule">連續工作 4 小時需給予 30 分鐘休息</div></div>
+    </div>
+  </div>
+  <div class="law-note fragment fade-in" data-fragment-index="4">⚡ 違規項目即時標示，可直接在介面中調整並重新驗證</div>
+</section>
+
+<!-- ══ Slide 7：輸出成果 ══ -->
+<section data-transition="slide">
+  <span class="tag animate-up d1">OUTPUT</span>
+  <h2 class="animate-up d2">豐富的輸出成果</h2>
+  <div class="divider animate-scale d2"></div>
+  <div class="output-grid">
+    <div class="output-card fragment fade-up" data-fragment-index="1">
+      <div class="out-icon">📗</div>
+      <div class="out-body">
+        <div class="out-title">Excel 排班表</div>
+        <ul class="out-items">
+          <li>完整月份排班一覽</li>
+          <li>每位員工班次清晰標示</li>
+          <li>公休 / 假日自動上色</li>
+          <li>可直接列印或分享</li>
+        </ul>
+      </div>
+    </div>
+    <div class="output-card fragment fade-up" data-fragment-index="2">
+      <div class="out-icon">📊</div>
+      <div class="out-body">
+        <div class="out-title">工時統計表</div>
+        <ul class="out-items">
+          <li>每位員工月總工時</li>
+          <li>與合約工時差異比較</li>
+          <li>加班 / 缺工時數警示</li>
+          <li>各班別出勤次數統計</li>
+        </ul>
+      </div>
+    </div>
+    <div class="output-card fragment fade-up" data-fragment-index="3">
+      <div class="out-icon">🖼️</div>
+      <div class="out-body">
+        <div class="out-title">PNG 排班圖表</div>
+        <ul class="out-items">
+          <li>視覺化月份排班全貌</li>
+          <li>高解析度，適合貼在群組</li>
+          <li>色彩區分不同班別</li>
+          <li>快速溝通確認用</li>
+        </ul>
+      </div>
+    </div>
+    <div class="output-card fragment fade-up" data-fragment-index="4">
+      <div class="out-icon">💾</div>
+      <div class="out-body">
+        <div class="out-title">資料備份還原</div>
+        <ul class="out-items">
+          <li>完整設定匯出備份</li>
+          <li>換電腦一鍵還原</li>
+          <li>版本紀錄可回溯</li>
+          <li>多分店獨立管理</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ Slide 7.5：實際排班表輸出範例 ══ -->
+<section data-transition="slide">
+  <span class="tag animate-up d1">REAL OUTPUT</span>
+  <h2 class="animate-up d2">實際排班表輸出範例</h2>
+  <div class="divider animate-scale d2"></div>
+  <div class="schedule-demo fragment zoom-in" data-fragment-index="1">
+    <img src="基隆店_2026-05_排班表.png" class="schedule-img" alt="基隆店 2026年5月排班表">
+  </div>
+  <div class="schedule-meta fragment fade-up" data-fragment-index="2">
+    <span class="smeta-item">📍 基隆店</span>
+    <span class="smeta-item">📅 2026 年 5 月（31 天）</span>
+    <span class="smeta-item">👥 4 名員工</span>
+    <span class="smeta-item">🤖 AI 自動生成</span>
+    <span class="smeta-item">⚖️ 勞基法合規</span>
+  </div>
+  <p class="fragment fade-in" data-fragment-index="3" style="font-size:0.33em; color:var(--muted); margin-top:0.4em;">
+    色彩區分不同員工 · 自動標示休假日 · 支援 Excel 下載與 PNG 圖表匯出
+  </p>
+</section>
+
+<!-- ══ Slide 8：技術架構 ══ -->
+<section data-transition="convex">
+  <span class="tag animate-up d1">ARCHITECTURE</span>
+  <h2 class="animate-up d2">技術架構</h2>
+  <div class="divider animate-scale d2"></div>
+  <div class="arch-grid">
+    <div class="arch-layer fe fragment fade-right" data-fragment-index="1">
+      <div class="arch-title" style="color:var(--primary);">🖥️ 前端介面</div>
+      <div class="arch-item">HTML / CSS / JavaScript</div>
+      <div class="arch-item">響應式操作介面</div>
+      <div class="arch-item">班表視覺化呈現</div>
+      <div class="arch-item">即時驗證回饋</div>
+      <div class="arch-item">Excel / PNG 下載</div>
+    </div>
+    <div class="arch-arrow fragment fade-in" data-fragment-index="2">⇄</div>
+    <div class="arch-layer be fragment fade-up" data-fragment-index="2">
+      <div class="arch-title" style="color:var(--teal);">⚙️ 後端 API</div>
+      <div class="arch-item">FastAPI（Python）</div>
+      <div class="arch-item">排班演算法</div>
+      <div class="arch-item">勞基法驗證引擎</div>
+      <div class="arch-item">Gemini AI 呼叫</div>
+      <div class="arch-item">Excel / 圖表生成</div>
+    </div>
+    <div class="arch-arrow fragment fade-in" data-fragment-index="3">⇄</div>
+    <div class="arch-layer db fragment fade-left" data-fragment-index="3">
+      <div class="arch-title" style="color:var(--success);">🗄️ 資料層</div>
+      <div class="arch-item">JSON 本地儲存</div>
+      <div class="arch-item">分店 / 員工設定</div>
+      <div class="arch-item">班別定義</div>
+      <div class="arch-item">排班歷史紀錄</div>
+      <div class="arch-item">備份 / 還原支援</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ Slide 9：CTA（zoom 收尾） ══ -->
+<section data-transition="zoom-in slide-out" data-background-color="#F8FAFC">
+  <span class="tag animate-up d1">GET STARTED</span>
+  <h2 class="animate-up d2">立即開始使用</h2>
+  <div class="divider animate-scale d2"></div>
+  <div class="cta-box animate-up d3">
+    <h3>🚀 三步驟啟動系統</h3>
+    <div class="cta-steps">
+      <div class="cta-step fragment fade-up" data-fragment-index="1">
+        <div class="s-num">STEP 1</div>
+        <div class="s-text">🖱️ 雙擊<br>啟動排班系統.vbs</div>
+      </div>
+      <div class="cta-step fragment fade-up" data-fragment-index="2">
+        <div class="s-num">STEP 2</div>
+        <div class="s-text">🔑 輸入<br>Google API Key</div>
+      </div>
+      <div class="cta-step fragment fade-up" data-fragment-index="3">
+        <div class="s-num">STEP 3</div>
+        <div class="s-text">📅 設定員工<br>開始生成排班</div>
+      </div>
+    </div>
+  </div>
+  <div class="fragment fade-in" data-fragment-index="4">
+    <div class="url-box">✉️ 詳情請洽　jason02240@gmail.com</div>
+  </div>
+  <p style="font-size:0.36em; color:var(--muted); margin-top:0.7em;" class="fragment fade-in" data-fragment-index="4">
+    告別繁瑣手工排班 · 擁抱 AI 智慧管理
+  </p>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.js"></script>
+<script>
+// 截圖模式：?screenshots 讓所有 fragment 直接可見
+if (new URLSearchParams(location.search).has('screenshots')) {
+  document.head.insertAdjacentHTML('beforeend',
+    '<style>.reveal .slides .fragment{opacity:1!important;visibility:visible!important;transform:none!important;}</style>');
+}
+
+Reveal.initialize({
+  hash: true,
+  slideNumber: 'c/t',
+  progress: true,
+  controls: false,
+  mouseWheel: false,
+  transition: 'slide',
+  transitionSpeed: 'fast',
+  backgroundTransition: 'fade',
+  width: 960,
+  height: 600,
+  margin: 0.04,
+  minScale: 0.2,
+  maxScale: 2.0,
+  fragments: true,
+  fragmentInURL: false,
+});
+
+// 自訂滾輪：每滾一格立即觸發，700ms 內鎖定防連發
+Reveal.on('ready', function () {
+  let locked = false;
+  window.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    if (locked) return;
+    locked = true;
+    setTimeout(function () { locked = false; }, 700);
+    if (e.deltaY > 0) { Reveal.next(); }
+    else              { Reveal.prev(); }
+  }, { passive: false });
+});
+</script>
+</body>
+</html>
